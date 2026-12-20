@@ -9,7 +9,7 @@ Usage: ./install.sh [options]
   --backend mlx|onnx|none   Local voice backend. Default: mlx on Apple Silicon, onnx elsewhere.
                             none = skip the local voice (uses a cloud key or the system voice).
   --link                    Symlink the skill files to this repo instead of copying (for editing).
-  --no-hook                 Don't add the Stop hook to settings.json.
+  --no-hook                 Don't add the hooks (Stop for TL;DR, UserPromptSubmit for the acknowledgement) to settings.json.
   --no-claude-md            Don't add the always-on rule to CLAUDE.md.
   --no-test                 Don't play a test line at the end.
 Claude's config dir is $CLAUDE_CONFIG_DIR, or ~/.claude.
@@ -47,7 +47,7 @@ command -v python3 >/dev/null || { echo "python3 is required"; exit 1; }
 
 say_step "Skill files -> $SKILL"
 mkdir -p "$SKILL"
-for f in SKILL.md speak-tldr.py kokoro_onnx_synth.py; do
+for f in SKILL.md speak-tldr.py kokoro_onnx_synth.py roger-that.py; do
   rm -f "$SKILL/$f"
   if [ "$LINK" = 1 ]; then ln -s "$REPO/skill/$f" "$SKILL/$f"; else cp "$REPO/skill/$f" "$SKILL/$f"; fi
 done
@@ -100,7 +100,7 @@ if [ "$BACKEND" != none ]; then
 fi
 
 if [ "$HOOK" = 1 ]; then
-  say_step "Stop hook in $CLAUDE_DIR/settings.json"
+  say_step "Hooks in $CLAUDE_DIR/settings.json"
   python3 - "$CLAUDE_DIR/settings.json" "$SKILL/speak-tldr.py" <<'PY'
 import json, os, shutil, sys
 path, script = sys.argv[1], sys.argv[2]
@@ -115,11 +115,19 @@ for group in stop:  # drop any older copy of this hook
 stop[:] = [g for g in stop if g.get("hooks")]
 stop.append({"hooks": [{"type": "command", "command": f'python3 "{script}" 2>/dev/null || true',
                         "async": True, "timeout": 120}]})
+# instant "Ok / On it" acknowledgement when a message is sent (roger-that.py, same folder)
+roger = os.path.join(os.path.dirname(script), "roger-that.py")
+ups = data["hooks"].setdefault("UserPromptSubmit", [])
+for group in ups:
+    group["hooks"] = [h for h in group.get("hooks", []) if "roger-that.py" not in h.get("command", "")]
+ups[:] = [g for g in ups if g.get("hooks")]
+if os.path.exists(roger):
+    ups.append({"hooks": [{"type": "command", "command": f'python3 "{roger}" >/dev/null 2>&1 || true'}]})
 os.makedirs(os.path.dirname(path), exist_ok=True)
 with open(path, "w") as f:
     json.dump(data, f, indent=2)
     f.write("\n")
-print("Hook added (backup at settings.json.bak-tldr).")
+print("Hooks added: Stop (TL;DR) and UserPromptSubmit (acknowledgement). Backup at settings.json.bak-tldr.")
 PY
 fi
 

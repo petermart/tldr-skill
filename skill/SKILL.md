@@ -32,3 +32,11 @@ Settings live in `config.env` next to the script: voice (`TLDR_KOKORO_VOICE`, co
 - Test: `python3 ~/.claude/skills/tldr/speak-tldr.py --say "Testing the summary voice."`
 - Log: `<system temp dir>/claude-tldr/log.txt`
 - Install, update or remove: the `claude-tldr-voice` repo's `install.sh` / `uninstall.sh`.
+
+## Roger that (instant acknowledgement)
+
+A `UserPromptSubmit` hook in `~/.claude/settings.json` runs `roger-that.py` the moment a message is sent. It plays a short pre-rendered acknowledgement in the same voice and effect ("Ok" about a quarter of the time, otherwise one of 45 others such as "Roger that", "On it", "Looking into it"), with no back-to-back repeats except "Ok". Starting playback takes about 30 ms. Nothing for Claude to write: it is automatic.
+
+- Phrases live in `PHRASES` at the top of `roger-that.py`; clips are cached in `roger-cache/` and rebuild automatically when the phrases or voice settings change (one silent message while it renders).
+- Rebuild now: `python3 ~/.claude/skills/tldr/roger-that.py --build`. Hear one: `--test`.
+- Off: `ROGER_MUTE=1` in `config.env` (`TLDR_MUTE=1` silences both).

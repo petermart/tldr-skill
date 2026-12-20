@@ -10,6 +10,9 @@ TL;DR: Fixed the pricing bug, and the draft PR link is ready for you to open.
 
 A Stop hook then reads that line aloud on your computer. By default it uses [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), a small open-source voice model that runs locally: no API key, no internet after setup. The default voice blends two British male voices (`bm_lewis` and `bm_fable`), slightly slower and lower, with a light "AI assistant" effect.
 
+
+**Instant acknowledgement:** a `UserPromptSubmit` hook also plays a short pre-rendered "Ok" / "On it" / "Roger that" in the same voice the moment you send a message, so you know it heard you. Turn it off with `ROGER_MUTE=1` in `config.env`.
+
 ## Install
 
 ```bash

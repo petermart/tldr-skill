@@ -17,8 +17,14 @@ for g in stop:
 stop[:] = [g for g in stop if g.get("hooks")]
 if not stop:
     data.get("hooks", {}).pop("Stop", None)
+ups = data.get("hooks", {}).get("UserPromptSubmit", [])
+for g in ups:
+    g["hooks"] = [h for h in g.get("hooks", []) if "roger-that.py" not in h.get("command", "")]
+ups[:] = [g for g in ups if g.get("hooks")]
+if not ups:
+    data.get("hooks", {}).pop("UserPromptSubmit", None)
 json.dump(data, open(path, "w"), indent=2)
-print("Removed the Stop hook.")
+print("Removed the hooks.")
 PY
 fi
 
